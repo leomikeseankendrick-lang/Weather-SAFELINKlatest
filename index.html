@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafeLink</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: linear-gradient(to bottom, #a1c4fd, #c2e9fb); color: #333; }
+  header { background: #004080; color: white; padding: 20px; text-align: center; }
+  header h1 { margin: 0; }
+  nav { margin-top: 10px; }
+  nav button { background: white; color: #004080; border: none; padding: 10px 15px; margin: 5px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+  nav button:hover { background: #f0f0f0; }
+  main { padding: 20px; display: flex; flex-direction: column; gap: 20px; align-items: center; }
+  section { width: 100%; max-width: 500px; }
+  .card { background: rgba(255,255,255,0.9); border-radius: 15px; padding: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); transition: transform 0.3s; }
+  .card:hover { transform: scale(1.02); }
+  .field { display: flex; justify-content: space-between; padding: 5px 0; flex-wrap: wrap; }
+  .field i { margin-right: 10px; color: #004080; }
+  .label { font-weight: bold; }
+  .safe { color: green; font-weight: bold; }
+  .caution { color: orange; font-weight: bold; }
+  .danger { color: red; font-weight: bold; }
+  ul { padding-left: 20px; list-style-type: disc; }
+  footer { text-align: center; padding: 15px; background: #004080; color: white; margin-top: 20px; }
+  @media(max-width: 600px){ .field { flex-direction: column; align-items: flex-start; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>SafeLink</h1>
+  <nav>
+    <button onclick="showSection('weather')">Weather & Tips</button>
+    <button onclick="showSection('sfWeather')">San Fernando Weather</button>
+    <button onclick="showSection('how')">How It Works</button>
+  </nav>
+</header>
+
+<main>
+  <!-- Weather Section -->
+  <section id="weather" style="display:block;">
+    <div class="card">
+      <h2>Current Weather (Your Data)</h2>
+      <div class="field"><i class="fas fa-temperature-high"></i><span class="label">Temperature:</span> <span id="temp">--</span> °C (<span id="temp_desc">--</span>)</div>
+      <div class="field"><i class="fas fa-wind"></i><span class="label">Wind:</span> <span id="wind">--</span> mps (<span id="wind_desc">--</span>)</div>
+      <div class="field"><i class="fas fa-cloud-rain"></i><span class="label">Rain:</span> <span id="rain">--</span> mm (<span id="rain_desc">--</span>)</div>
+      <div class="field"><i class="fas fa-tachometer-alt"></i><span class="label">Air Pressure:</span> <span id="pressure">--</span> hPa (<span id="pressure_desc">--</span>)</div>
+      <div class="field"><i class="fas fa-water"></i><span class="label">Sea Level:</span> <span id="seaLevel">--</span> (<span id="seaLevel_desc">--</span>)</div>
+      <div class="field"><i class="fas fa-tint"></i><span class="label">Humidity:</span> <span id="humidity">--</span>% (<span id="humidity_desc">--</span>)</div>
+      <div class="field"><i class="fas fa-fish"></i><span class="label">Fishing Status:</span> <span id="fishing">--</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Fishing Tips</h2>
+      <ul id="tips"></ul>
+    </div>
+  </section>
+
+  <!-- San Fernando Weather -->
+  <section id="sfWeather" style="display:none;">
+    <div class="card">
+      <h2>San Fernando, La Union Weather</h2>
+      <div class="field"><i class="fas fa-temperature-high"></i><span class="label">Temperature:</span> <span id="sf_temp">--</span> °C</div>
+      <div class="field"><i class="fas fa-wind"></i><span class="label">Wind:</span> <span id="sf_wind">--</span> mps</div>
+      <div class="field"><i class="fas fa-cloud-rain"></i><span class="label">Rain:</span> <span id="sf_rain">--</span> mm</div>
+      <div class="field"><i class="fas fa-tint"></i><span class="label">Humidity:</span> <span id="sf_humidity">--</span>%</div>
+      <div class="field"><i class="fas fa-tachometer-alt"></i><span class="label">Pressure:</span> <span id="sf_pressure">--</span> hPa</div>
+    </div>
+  </section>
+
+  <!-- How it Works Section -->
+  <section id="how" style="display:none;">
+    <div class="card">
+      <h2>How SafeLink Works</h2>
+      <p>
+        SafeLink collects real-time weather data from OpenWeatherMap API (or ESP32 sensor data). 
+        It calculates fishing conditions based on temperature, wind, rain, pressure, sea level, and humidity. 
+        The system also monitors vibration using ADXL345 for alerts. 
+        Users get live updates and tips to ensure safe fishing.
+      </p>
+    </div>
+  </section>
+</main>
+
+<footer>© 2026 SafeLink</footer>
+
+<script>
+const JSON_URL = "https://script.google.com/macros/s/AKfycbzhLP_wwhvED6nJEVmpF8YkoHZZsxuaJLts91wOBj3Sku1R38mqVcoz3KHWLiHQ3M55ng/exec";
+const OPENWEATHER_API = "https://api.openweathermap.org/data/2.5/weather?q=San%20Fernando,PH&units=metric&appid=b56c56cc8e6b74b3d57c9acb544c9be2"; // Replace with your API key
+
+function showSection(id){
+  document.getElementById("weather").style.display = (id==='weather') ? 'block':'none';
+  document.getElementById("sfWeather").style.display = (id==='sfWeather') ? 'block':'none';
+  document.getElementById("how").style.display = (id==='how') ? 'block':'none';
+}
+
+async function fetchWeather() {
+  try {
+    // Your Arduino/Apps Script data
+    const response = await fetch(JSON_URL);
+    const data = await response.json();
+
+    document.getElementById("temp").innerText = data.temp;
+    document.getElementById("temp_desc").innerText = data.temp_desc;
+    document.getElementById("wind").innerText = data.wind;
+    document.getElementById("wind_desc").innerText = data.wind_desc;
+    document.getElementById("rain").innerText = data.rain;
+    document.getElementById("rain_desc").innerText = data.rain_desc;
+    document.getElementById("pressure").innerText = data.pressure;
+    document.getElementById("pressure_desc").innerText = data.pressure_desc;
+    document.getElementById("seaLevel").innerText = data.sea_level;
+    document.getElementById("seaLevel_desc").innerText = data.sea_level_desc;
+    document.getElementById("humidity").innerText = data.humidity;
+    document.getElementById("humidity_desc").innerText = data.humidity_desc;
+
+    const fishingEl = document.getElementById("fishing");
+    fishingEl.innerText = data.fishing_status;
+    fishingEl.className = "";
+    if(data.fishing_status.toLowerCase().includes("safe")) fishingEl.classList.add("safe");
+    else if(data.fishing_status.toLowerCase().includes("risk")) fishingEl.classList.add("caution");
+    else fishingEl.classList.add("danger");
+
+    const tipsList = document.getElementById("tips");
+    tipsList.innerHTML = "";
+    data.tips.forEach(tip=>{
+      const li = document.createElement("li");
+      li.innerText = tip;
+      tipsList.appendChild(li);
+    });
+
+    // San Fernando, La Union live weather
+    const sfResp = await fetch(OPENWEATHER_API);
+    const sfData = await sfResp.json();
+
+    document.getElementById("sf_temp").innerText = sfData.main.temp;
+    document.getElementById("sf_wind").innerText = sfData.wind.speed;
+    document.getElementById("sf_rain").innerText = sfData.rain ? sfData.rain["1h"] || 0 : 0;
+    document.getElementById("sf_humidity").innerText = sfData.main.humidity;
+    document.getElementById("sf_pressure").innerText = sfData.main.pressure;
+
+  } catch(err){
+    console.error("Failed to fetch weather:", err);
+  }
+}
+
+// fetch every 10 mins
+fetchWeather();
+setInterval(fetchWeather, 600000);
+</script>
+
+</body>
+</html>
